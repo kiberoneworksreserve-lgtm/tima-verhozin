@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Five Nights with Timofey | семейная хоррор-история</title>
+    <style>
+        /* FNAF STYLE - тёмная атмосфера, пиксели, камеры */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #0a0f1a, #010101);
+            font-family: 'Press Start 2P', monospace;
+            color: #bfc7d5;
+            padding: 20px 16px 50px;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* статичные помехи, зернистость */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0px, rgba(0,0,0,0.2) 2px, transparent 2px, transparent 6px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* контейнер с камерой */
+        .cam-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.65);
+            border: 3px solid #5f4c3b;
+            box-shadow: 0 0 25px rgba(220, 60, 30, 0.3), inset 0 0 15px rgba(0,0,0,0.8);
+            padding: 18px 20px;
+            border-radius: 28px;
+            backdrop-filter: blur(2px);
+            position: relative;
+            z-index: 5;
+        }
+
+        /* экран монитора (красноватый отблеск) */
+        .monitor-overlay {
+            position: relative;
+        }
+
+        /* навигация — как панель камер */
+        .cam-nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 32px;
+            border-bottom: 2px solid #8b3c2a;
+            padding-bottom: 15px;
+        }
+        .cam-btn {
+            background: #1e1a16;
+            border: 2px solid #bc6f42;
+            color: #e6c8a3;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.65rem;
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: 0.1s linear;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 0 #4a2c1c;
+        }
+        .cam-btn:hover {
+            background: #632c1a;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #2b160c;
+            color: #ffc285;
+        }
+
+        /* секции — камеры наблюдения */
+        .cam-section {
+            background: #0f0e12c9;
+            border: 2px solid #8b3f2c;
+            margin-bottom: 32px;
+            padding: 20px;
+            transition: 0.2s;
+            position: relative;
+            backdrop-filter: blur(4px);
+        }
+        .cam-header {
+            font-size: 0.8rem;
+            color: #ff8c5a;
+            text-shadow: 0 0 3px red;
+            margin-bottom: 18px;
+            letter-spacing: 2px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+        }
+
+        /* статичные элементы "аниматроники" */
+        .animatronic-badge {
+            display: inline-flex;
+            background: #2c1f18;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.55rem;
+            border-left: 3px solid #e6552a;
+        }
+
+        /* кнопка тревоги (бонус) */
+        .panic-btn {
+            background: #7a2a1a;
+            border: none;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.7rem;
+            padding: 12px 24px;
+            margin-top: 20px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #3c170c;
+            transition: 0.05s linear;
+            color: #ffcf9a;
+            width: 100%;
+        }
+        .panic-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #3c170c;
+        }
+
+        /* мигающий текст */
+        .blink {
+            animation: blinkWarning 1.2s step-start infinite;
+        }
+        @keyframes blinkWarning {
+            0%, 100% { opacity: 1; text-shadow: 0 0 3px red; }
+            50% { opacity: 0.5; text-shadow: 0 0 8px #ff2200; }
+        }
+
+        /* кольца и кирпичи в стиле хоррор, но с юмором */
+        .static-noise {
+            background: repeating-radial-gradient(circle at 20% 30%, rgba(0,0,0,0.2) 0px, rgba(20,20,20,0.4) 2px);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 16px;
+            font-size: 0.5rem;
+            background: #0b0a0c;
+            border-top: 1px solid #923e26;
+            color: #886e5a;
+        }
+
+        /* карточки данных */
+        .data-card {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            margin: 20px 0;
+        }
+        .data-card > div {
+            flex: 1;
+            background: #030303b3;
+            border: 1px solid #9f4a2e;
+            padding: 16px;
+            border-radius: 20px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: #d9431e;
+            text-shadow: 0 0 5px #7a281a;
+        }
+        h2 {
+            font-size: 1rem;
+            border-left: 6px solid #c5532a;
+            padding-left: 12px;
+            margin: 20px 0 14px;
+        }
+        p {
+            font-size: 0.65rem;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        hr {
+            border-color: #7e3a26;
+            margin: 12px 0;
+        }
+        .ring {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            background: #b88746;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: flickerRing 0.9s infinite;
+        }
+        @keyframes flickerRing {
+            0% { opacity: 1; box-shadow: 0 0 2px gold; }
+            50% { opacity: 0.5; box-shadow: 0 0 6px darkorange; }
+            100% { opacity: 1; }
+        }
+        .enemy {
+            background: #2a1f16;
+            padding: 3px 8px;
+            font-size: 0.55rem;
+            border-radius: 12px;
+            display: inline-block;
+            margin: 3px;
+        }
+        .brick {
+            background: #824c2c;
+            width: 28px;
+            height: 18px;
+            display: inline-block;
+            margin: 2px;
+            border: 1px solid #ac603c;
+        }
+        button {
+            background: #2f241d;
+            border: 1px solid #b35a32;
+        }
+        .glitch {
+            animation: glitch 0.3s infinite;
+        }
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-1px, 1px); }
+            40% { transform: translate(1px, -1px); }
+            60% { transform: translate(-1px, 0); }
+            100% { transform: translate(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="cam-container">
+    <!-- панель камер (навигация) -->
+    <div class="cam-nav">
+        <a href="#cam-tim" class="cam-btn"><span class="ring"></span> КАМ.01 ТИМОФЕЙ</a>
+        <a href="#cam-dream" class="cam-btn"><span class="ring"></span> КАМ.02 МЕЧТА</a>
+        <a href="#cam-mama" class="cam-btn"><span class="ring"></span> КАМ.03 МАМА</a>
+        <a href="#cam-bro" class="cam-btn"><span class="ring"></span> КАМ.04 ИВАН</a>
+        <a href="#panic" class="cam-btn" style="background:#541e0e;">⚠️ АВАРИЯ ⚠️</a>
+    </div>
+
+    <!-- КАМЕРА 01 - ТИМОФЕЙ -->
+    <div id="cam-tim" class="cam-section">
+        <div class="cam-header">
+            <span>📹 КАМЕРА #01 · НОЧНАЯ СМЕНА</span>
+            <span class="animatronic-badge"><span class="ring"></span> АКТИВЕН: АНИМАТРОНИК-ХУДОЖНИК</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center;">
+            <div style="flex:2">
+                <h1 style="font-size:1.6rem;">ТИМОФЕЙ [11 ЛЕТ]</h1>
+                <p><span class="enemy">🎨 УРОВЕНЬ ОПАСНОСТИ: ТВОРЧЕСКИЙ</span> <span class="enemy">✏️ СКЕТЧ-АТАКА</span></p>
+                <p>Объект Тимофей — юный художник, который рисует аниматроников в блокноте. Его рисунки иногда оживают по ночам. Увлекается рисованием, не футболом, обожает комиксы про Фредди и Соника (но в страшной версии).</p>
+                <p><span class="ring"></span> <span class="ring"></span> Собирает кольца безопасности, чтобы защитить сны от бадников.</p>
+                <div><span class="enemy">📼 ЗАПИСЬ: «Мечтаю получить ноутбук для цифрового хоррор-арта»</span></div>
+            </div>
+            <div style="font-size: 3.5rem; text-align: center; filter: drop-shadow(0 0 6px #c0421a);">
+                🧑‍🎨⚡
+            </div>
+        </div>
+        <hr>
+        <div class="data-card">
+            <div>
+                <h3 style="color:#bc6a3e;">📋 ДОСЬЕ</h3>
+                <p>— Возраст: 11 лет, 5 класс<br>— Хобби: рисование, скетчи монстров, теория FNAF<br>— Любит выпечку мамы (даже ночью)</p>
+            </div>
+            <div>
+                <h3 style="color:#bc6a3e;">🔧 ОСОБЫЕ ПРИМЕТЫ</h3>
+                <p>Всегда носит блокнот с рисунками аниматроников. Боится только, если кончаются кольца. Хранит секретную папку «ноутбук мечты».</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- КАМЕРА 02 - МЕЧТА О НОУТБУКЕ (хоррор-тема) -->
+    <div id="cam-dream" class="cam-section">
+        <div class="cam-header">
+            <span>📹 КАМЕРА #02 · СКЛАД МЕЧТАНИЙ</span>
+            <span class="animatronic-badge"><span class="ring"></span> СИГНАЛ: «НОУТБУК»</span>
+        </div>
+        <div style="text-align: center;">
+            <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+            <h2 style="font-size: 1.1rem; margin: 8px 0;">⚠️ АНОМАЛИЯ: НОУТБУК — ЕДИНСТВЕННЫЙ ВЫХОД ⚠️</h2>
+            <p>Тимофей верит, что ноутбук спасёт его от скучных школьных дней и позволит рисовать цифровых монстров. Копит монетки, помогает маме (которая печёт печенье-кольца), а младший брат Иван иногда «ломает» камеры.</p>
+            <button id="bonusNightBtn" class="panic-btn" style="width: auto; margin: 12px auto;">🎁 [БОНУС-БЛОК] ПОДДЕРЖАТЬ МЕЧТУ 🎁</button>
+            <div id="nightMessage" style="background: #1c130ec9; margin-top: 16px; padding: 12px; border-radius: 18px; font-size: 0.6rem; display: none;"></div>
+        </div>
+    </div>
+
+    <!-- КАМЕРА 03 - МАМА ЕКАТЕРИНА (кулинарный аниматроник) -->
+    <div id="cam-mama" class="cam-section">
+        <div class="cam-header">
+            <span>📹 КАМЕРА #03 · КУХНЯ-ЛАБОРАТОРИЯ</span>
+            <span class="animatronic-badge">🍪 РЕЖИМ: ВЫПЕЧКА</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+            <div style="flex:1.5">
+                <h2>ЕКАТЕРИНА — ХРАНИТЕЛЬНИЦА ПЕЧЕНЬЯ</h2>
+                <p>Суперспособность: выпекать печенье, которое обезвреживает злых аниматроников. По ночам на кухне слышен стук скалки. Мама печёт «кольца силы» и «грибы жизни», чтобы у Тимофея были силы для рисования.</p>
+                <div><span class="enemy">🍰 Фирменный рецепт: «Печенье Фредди»</span> <span class="enemy">🍪 Кекс-Бонни</span></div>
+                <p>«Без маминой выпечки ночная смена была бы невыносимой» — гласит секретный лог.</p>
+            </div>
+            <div style="font-size: 3rem; text-align: center;">👩‍🍳🔪</div>
+        </div>
+    </div>
+
+    <!-- КАМЕРА 04 - ИВАН, 3 года (маленький аниматроник) -->
+    <div id="cam-bro" class="cam-section">
+        <div class="cam-header">
+            <span>📹 КАМЕРА #04 · ДЕТСКАЯ</span>
+            <span class="animatronic-badge">🧸 СТАРШИЙ БРАТ ПОД ПРИСМОТРОМ</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+            <div style="flex:1">
+                <h2>ИВАН [3 ГОДА]</h2>
+                <p>Младший брат — маленький исследователь, который иногда забирается в вентиляцию. Обожает рисовать каракули и собирать кольца, рассыпанные Тимофеем. Не представляет опасности, но может случайно выключить питание камер.</p>
+                <div><span class="enemy">🧸 Любимая игрушка: плюшевый Фредди</span></div>
+            </div>
+            <div style="font-size: 3rem;">🧸💀</div>
+        </div>
+        <hr>
+        <p style="font-size:0.55rem;">* Советы по безопасности: не оставляйте карамельные кольца без присмотра, иначе Иван соберёт их все.</p>
+    </div>
+
+    <!-- панель аварийных записей + враги декорации (Badnik / Goomba) -->
+    <div id="panic" class="cam-section" style="background:#110a07;">
+        <div class="cam-header">
+            <span class="blink">⚠️ АВАРИЙНЫЙ ПРОТОКОЛ ⚠️</span>
+            <span>ВРАГИ ОБНАРУЖЕНЫ</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;">
+            <div>
+                <span class="enemy">🤖 БАДНИК (Sonic)</span>
+                <span class="enemy">🍄 ГУМБА (Mario)</span>
+                <span class="enemy">🐢 КУПА ТРУПА</span>
+                <span class="brick"></span><span class="brick"></span>
+                <p style="margin-top: 12px;">Кирпичи из пиццерии преграждают путь к ноутбуку. Тимофей должен рисовать быстрее, чтобы их разбить! Мама Екатерина подкидывает печенье-звезды.</p>
+            </div>
+            <div>
+                <button id="emergencyBtn" class="panic-btn" style="background:#741c0e;">🔴 ЭКСТРЕННОЕ ПЕЧЕНЬЕ 🔴</button>
+            </div>
+        </div>
+        <div id="emergencyMsg" style="margin-top: 15px; font-size: 0.55rem; background: #2b1912; padding: 8px; display: none;"></div>
+    </div>
+
+    <!-- Секретный уровень с бадниками и кольцами -->
+    <div class="cam-section" style="border-color: #b3572e;">
+        <div class="cam-header">
+            <span class="blink">🎞️ ЗАПИСЬ КАМЕРЫ: БОНУС-УРОВЕНЬ</span>
+            <span><span class="ring"></span> <span class="ring"></span> <span class="ring"></span></span>
+        </div>
+        <p style="text-align: center;">Каждую ночь Тимофей рисует новых аниматроников, а мама выпекает «кольца Соника». Иван пытается их съесть. Вместе они копят на ноутбук для создания собственной хоррор-игры. 🎮💻</p>
+        <div style="display: flex; justify-content: center; gap: 16px; margin: 16px 0;">
+            <span class="enemy">🍪 КОЛЬЦО-БОНУС</span>
+            <span class="enemy">⭐ ЗВЕЗДА МАРИО (печенье)</span>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>🔴 FIVE NIGHTS WITH TIMOFEY | СМЕНА ЗАВЕРШЕНА 🔴</p>
+        <p style="margin-top: 8px;">Все права защищены. Аниматроники выпечки. Мечта о ноутбуке — главная цель.</p>
+    </footer>
+</div>
+
+<script>
+    // бонус-кнопка мечты (аналог бонус-блока)
+    const bonusNight = document.getElementById('bonusNightBtn');
+    const msgNight = document.getElementById('nightMessage');
+    if(bonusNight) {
+        bonusNight.addEventListener('click', () => {
+            msgNight.style.display = 'block';
+            msgNight.innerHTML = '🔔 [БОНУС АКТИВИРОВАН] 🔔<br> +50 КОЛЕЦ НА МЕЧТУ! Тимофей получил поддержку: мама испекла печенье-гриб, Иван нарисовал поддержку, а ноутбук стал ближе! 💻✨ <br><span class="ring"></span> <span class="ring"></span> <span style="color:#ffaa66;">КОПИЛКА ПОПОЛНЕНА</span>';
+            bonusNight.disabled = true;
+            bonusNight.style.opacity = '0.7';
+            bonusNight.innerText = '✅ МЕЧТА ОБРЕТАЕТ СИЛУ';
+        });
+    }
+
+    // кнопка экстренного печенья (для атмосферы)
+    const emergencyBtn = document.getElementById('emergencyBtn');
+    const emergencyMsg = document.getElementById('emergencyMsg');
+    if(emergencyBtn) {
+        emergencyBtn.addEventListener('click', () => {
+            emergencyMsg.style.display = 'block';
+            emergencyMsg.innerHTML = '🍪 ЕКАТЕРИНА АКТИВИРОВАЛА ПЕЧЕНЬЕ-КИРПИЧ! Враги Goomba и Badnik отступили. Тимофей нарисовал ещё один скетч. Ноутбук всё ближе! +10 колец.';
+            emergencyBtn.disabled = true;
+            emergencyBtn.textContent = '⚡ ПЕЧЕНЬЕ СРАБОТАЛО ⚡';
+        });
+    }
+
+    // плавная навигация по камерам
+    document.querySelectorAll('.cam-nav a').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            const targetId = this.getAttribute('href').substring(1);
+            const targetElem = document.getElementById(targetId);
+            if(targetElem) {
+                targetElem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+
+    // добавим мигающий эффект для заголовков (постоянный)
+    setInterval(() => {
+        const headers = document.querySelectorAll('.cam-header');
+        headers.forEach(h => {
+            if(Math.random() > 0.95) {
+                h.style.textShadow = '0 0 2px red';
+                setTimeout(() => { h.style.textShadow = 'none'; }, 150);
+            }
+        });
+    }, 3000);
+</script>
+</body>
+</html>
